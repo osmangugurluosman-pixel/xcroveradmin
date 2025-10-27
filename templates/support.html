@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block title %}Destek Sistemi - Xcrover Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+.support-filters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.filter-btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.filter-btn.active {
+    background: linear-gradient(135deg, var(--purple) 0%, var(--blue) 100%);
+    color: white;
+}
+
+.support-ticket-card {
+    background: var(--bg-secondary);
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.support-ticket-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--purple);
+    box-shadow: 0 8px 20px rgba(139, 92, 246, 0.2);
+}
+
+.support-ticket-card.pending {
+    border-left: 4px solid #fbbf24;
+}
+
+.support-ticket-card.open {
+    border-left: 4px solid var(--green);
+}
+
+.support-ticket-card.closed {
+    border-left: 4px solid var(--text-secondary);
+    opacity: 0.7;
+}
+
+.ticket-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.ticket-card-header h4 {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.ticket-status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.ticket-status-badge.pending {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fbbf24;
+}
+
+.ticket-status-badge.open {
+    background: rgba(16, 185, 129, 0.2);
+    color: var(--green);
+}
+
+.ticket-status-badge.closed {
+    background: rgba(107, 114, 128, 0.2);
+    color: var(--text-secondary);
+}
+
+.ticket-card-info {
+    display: flex;
+    gap: 20px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.ticket-messages {
+    max-height: 400px;
+    overflow-y: auto;
+    margin: 20px 0;
+    padding: 15px;
+    background: var(--bg-primary);
+    border-radius: 8px;
+}
+
+.message-item {
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.message-item.admin {
+    background: rgba(139, 92, 246, 0.1);
+    border-left: 3px solid var(--purple);
+}
+
+.message-item.user {
+    background: rgba(59, 130, 246, 0.1);
+    border-left: 3px solid var(--blue);
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.message-sender {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.message-time {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.message-body {
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+.reply-form {
+    margin-top: 20px;
+}
+
+.reply-form textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    background: var(--bg-primary);
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    border-radius: 8px;
+    color: var(--text-primary);
+    resize: vertical;
+}
+
+.ticket-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>💬 Destek Talepleri</h1>
+</div>
+
+<div class="support-filters">
+    <button class="filter-btn active" onclick="filterTickets('all')">Tümü</button>
+    <button class="filter-btn" onclick="filterTickets('open')">Açık</button>
+    <button class="filter-btn" onclick="filterTickets('closed')">Kapalı</button>
+</div>
+
+<div class="search-section">
+    <input type="text" id="ticketSearch" placeholder="🔍 Destek talebi ara..." onkeyup="handleSearch()">
+</div>
+
+<div id="ticketsList">
+    {% if tickets %}
+        {% for ticket in tickets %}
+        <div class="support-ticket-card {{ ticket.status }}" onclick="openTicketDetail('{{ ticket._id }}')">
+            <div class="ticket-card-header">
+                <h4>{{ ticket.subject }}</h4>
+                <span class="ticket-status-badge {{ ticket.status }}">
+                    {% if ticket.status == 'pending' %}
+                        ⏳ Beklemede
+                    {% elif ticket.status == 'accepted' %}
+                        ✅ Kabul Edildi
+                    {% else %}
+                        🔒 Kapalı
+                    {% endif %}
+                </span>
+            </div>
+            <div class="ticket-card-info">
+                <span>👤 {{ ticket.username or 'Bilinmeyen' }}</span>
+                <span>💬 {{ ticket.messages|length if ticket.messages else 0 }} mesaj</span>
+                <span>📅 {{ ticket.createdAt.strftime('%d.%m.%Y %H:%M') if ticket.createdAt else '-' }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div style="text-align: center; padding: 60px; opacity: 0.6;">
+            <h3>Destek talebi bulunamadı</h3>
+            <p>Henüz hiç destek talebi oluşturulmamış.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Ticket Detail Modal -->
+<div id="ticketModal" class="modal">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h3 id="ticketSubject">Destek Talebi</h3>
+            <button class="modal-close" onclick="closeTicketModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="ticketBody">
+            Yükleniyor...
+        </div>
+    </div>
+</div>
+
+<script>
+let currentFilter = 'all';
+
+function filterTickets(filter) {
+    currentFilter = filter;
+    
+    // Update active button
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Filter tickets
+    const tickets = document.querySelectorAll('.support-ticket-card');
+    tickets.forEach(ticket => {
+        if (filter === 'all') {
+            ticket.style.display = 'block';
+        } else if (filter === 'open') {
+            ticket.style.display = (ticket.classList.contains('pending') || ticket.classList.contains('open')) ? 'block' : 'none';
+        } else if (filter === 'closed') {
+            ticket.style.display = ticket.classList.contains('closed') ? 'block' : 'none';
+        }
+    });
+}
+
+function handleSearch() {
+    const searchValue = document.getElementById('ticketSearch').value.toLowerCase();
+    const tickets = document.querySelectorAll('.support-ticket-card');
+    
+    tickets.forEach(ticket => {
+        const text = ticket.textContent.toLowerCase();
+        const matchesSearch = text.includes(searchValue);
+        const matchesFilter = currentFilter === 'all' || 
+                            (currentFilter === 'open' && (ticket.classList.contains('pending') || ticket.classList.contains('open'))) ||
+                            (currentFilter === 'closed' && ticket.classList.contains('closed'));
+        
+        ticket.style.display = (matchesSearch && matchesFilter) ? 'block' : 'none';
+    });
+}
+
+async function openTicketDetail(ticketId) {
+    const modal = document.getElementById('ticketModal');
+    const body = document.getElementById('ticketBody');
+    const subject = document.getElementById('ticketSubject');
+    
+    modal.classList.add('active');
+    body.innerHTML = 'Yükleniyor...';
+    
+    try {
+        const res = await fetch(`/support/detail/${ticketId}`);
+        const data = await res.json();
+        
+        if (data.success) {
+            const ticket = data.ticket;
+            subject.textContent = ticket.subject;
+            
+            let messagesHtml = '<div class="ticket-messages">';
+            if (ticket.messages && ticket.messages.length > 0) {
+                ticket.messages.forEach(msg => {
+                    const msgClass = msg.sender === 'admin' ? 'admin' : 'user';
+                    const msgTime = msg.timestamp ? formatDateTime(msg.timestamp) : '-';
+                    messagesHtml += `
+                        <div class="message-item ${msgClass}">
+                            <div class="message-header">
+                                <span class="message-sender">${msg.sender === 'admin' ? '👨‍💼 Admin' : '👤 ' + ticket.username}</span>
+                                <span class="message-time">${msgTime}</span>
+                            </div>
+                            <div class="message-body">${escapeHtml(msg.message)}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                messagesHtml += '<p style="text-align:center;opacity:0.6;">Henüz mesaj yok</p>';
+            }
+            messagesHtml += '</div>';
+            
+            const isClosed = ticket.status === 'closed';
+            
+            body.innerHTML = `
+                ${messagesHtml}
+                ${!isClosed ? `
+                <div class="reply-form">
+                    <label><strong>Yanıt Gönder:</strong></label>
+                    <textarea id="replyMessage" placeholder="Mesajınızı yazın..."></textarea>
+                    <div class="ticket-actions">
+                        <button class="btn btn-primary" onclick="sendReply('${ticket._id}')">📤 Gönder</button>
+                        <button class="btn btn-danger" onclick="closeTicket('${ticket._id}')">🔒 Talebi Kapat</button>
+                    </div>
+                </div>
+                ` : '<p style="text-align:center;padding:20px;color:var(--text-secondary);">Bu talep kapatılmış.</p>'}
+            `;
+            
+            // Scroll to bottom of messages
+            const messagesDiv = document.querySelector('.ticket-messages');
+            if (messagesDiv) {
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+        } else {
+            body.innerHTML = '<p style="color:var(--red);">Hata: ' + data.message + '</p>';
+        }
+    } catch (e) {
+        body.innerHTML = '<p style="color:var(--red);">Yükleme hatası</p>';
+    }
+}
+
+function closeTicketModal() {
+    document.getElementById('ticketModal').classList.remove('active');
+}
+
+async function sendReply(ticketId) {
+    const message = document.getElementById('replyMessage').value.trim();
+    
+    if (!message) {
+        alert('Lütfen bir mesaj yazın!');
+        return;
+    }
+    
+    try {
+        const res = await fetch(`/support/reply/${ticketId}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ message: message })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            alert('Yanıt gönderildi!');
+            openTicketDetail(ticketId); // Refresh
+        } else {
+            alert('Hata: ' + data.message);
+        }
+    } catch (e) {
+        alert('İstek hatası');
+    }
+}
+
+async function closeTicket(ticketId) {
+    if (!confirm('Bu destek talebini kapatmak istediğinizden emin misiniz?')) return;
+    
+    try {
+        const res = await fetch(`/support/close/${ticketId}`, { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+            alert('Talep kapatıldı!');
+            location.reload();
+        } else {
+            alert('Hata: ' + data.message);
+        }
+    } catch (e) {
+        alert('İstek hatası');
+    }
+}
+
+function formatDateTime(dateStr) {
+    if (!dateStr) return '-';
+    const d = new Date(dateStr);
+    return d.toLocaleString('tr-TR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}
